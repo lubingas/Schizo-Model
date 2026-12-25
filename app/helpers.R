@@ -5,13 +5,14 @@
 # ---------------------------
 
 # ── Drugs ──────────────────────────────────────────────────────────────────────
-# One fixed colour per drug, in a colour-blind-checked order. Charts list the drugs
-# in this order so neighbouring series always get well-separated colours.
-drug_cols <- c(Olanzapine     = "#2a78d6",
-               Risperidone    = "#eb6834",
-               Haloperidol    = "#1baf7a",
-               Chlorpromazine = "#eda100",
-               Quetiapine     = "#e87ba4")
+# One fixed colour per drug (Okabe-Ito), and a line type so the curves differ by more than colour.
+drug_cols <- c(Olanzapine     = lub_cols$blue,
+               Risperidone    = lub_cols$verm,
+               Haloperidol    = lub_cols$green,
+               Chlorpromazine = lub_cols$orange,
+               Quetiapine     = lub_cols$purple)
+drug_dash <- c(Olanzapine = "dash", Risperidone = "solid", Haloperidol = "dashdot",
+               Chlorpromazine = "dot", Quetiapine = "longdash")
 drug_order <- names(drug_cols)
 drug_code  <- c(Chlorpromazine = "CPZ", Haloperidol = "HAL", Quetiapine = "QUE",
                 Risperidone = "RIS", Olanzapine = "OLA")
@@ -19,11 +20,7 @@ drug_code  <- c(Chlorpromazine = "CPZ", Haloperidol = "HAL", Quetiapine = "QUE",
 second_line <- c(Chlorpromazine = "Risperidone", Haloperidol = "Risperidone",
                  Quetiapine = "Haloperidol", Risperidone = "Haloperidol",
                  Olanzapine = "Haloperidol")
-third_line_col <- "#7d8a90"   # fluphenazine decanoate, the third-line drug for every patient
-
-ui_ink <- list(primary = "#1b2a33", secondary = "#4e5b63", muted = "#6f7a7f",
-               grid = "#e3e7e3", axis = "#c5ccc8", surface = "#fcfcfb")
-app_font <- "Atkinson Hyperlegible Next, system-ui, -apple-system, Segoe UI, sans-serif"
+third_line_col <- lub_cols$neutral   # fluphenazine decanoate, the third-line drug for every patient
 
 drug_tag <- function(drug) {
   tags$span(class = "drug", tags$span(class = "drug-dot", style = paste0("background:", drug_cols[[drug]])), drug)
@@ -97,9 +94,6 @@ section_order <- c("Model settings", "Hospitalisation and remission", "Disabilit
                    "Drug prices (per tablet or ampoule)", "Daily doses", "Laboratory tests",
                    "Staff time, inpatient care", "Staff time, outpatient care", "Salaries and working hours",
                    "Capital and overheads", "Travel, productivity and caregivers", "Other inputs")
-
-# Inputs the model actually reads (everything else in the sheet is shown but has no effect)
-model_vars <- unique(c(all.names(body(RunModel)), all.names(body(mtrace))))
 
 dist_labels <- c(fixed = "Fixed", normal = "Normal", lognormal = "Log-normal", beta = "Beta")
 dist_summary <- function(dist, base, low, high, sem, alpha, beta) {
@@ -235,11 +229,11 @@ state_diagram <- function(years, first) {
   yrs <- function(i) paste0(formatC(years[i], format = "f", digits = 1), " years")
 
   node <- function(x, y, w, h, label, value, col, extra = "") {
-    sprintf(paste0('<g><rect x="%d" y="%d" width="%d" height="%d" rx="10" fill="#fcfcfb" stroke="#c5ccc8"/>',
-                   '<rect x="%d" y="%d" width="5" height="%d" rx="2.5" fill="%s"/>',
+    sprintf(paste0('<g><rect x="%d" y="%d" width="%d" height="%d" fill="#FFFFFF" stroke="#7D8790"/>',
+                   '<rect x="%d" y="%d" width="6" height="%d" fill="%s"/>',
                    '<text x="%d" y="%d" class="d-label">%s</text>',
                    '<text x="%d" y="%d" class="d-value">%s</text>%s</g>'),
-            x, y, w, h, x + 8, y + 10, h - 20, col, x + 22, y + 24, esc(label), x + 22, y + 48, esc(value), extra)
+            x, y, w, h, x, y, h, col, x + 22, y + 24, esc(label), x + 22, y + 48, esc(value), extra)
   }
   arrow <- function(d) sprintf('<path d="%s" class="d-edge" marker-end="url(#d-arrow)"/>', d)
   lab <- function(x, y, text, anchor = "start") sprintf('<text x="%d" y="%d" class="d-edge-label" text-anchor="%s">%s</text>', x, y, anchor, esc(text))
@@ -270,20 +264,20 @@ state_diagram <- function(years, first) {
     '<svg viewBox="0 0 1000 480" role="img" aria-labelledby="d-title" xmlns="http://www.w3.org/2000/svg">',
     sprintf('<title id="d-title">Health states for patients who start on %s: years spent in each state</title>', esc(tolower(first))),
     '<defs><marker id="d-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">',
-    '<path d="M0,0 L10,5 L0,10 z" fill="#6f7a7f"/></marker>',
-    '<style>.d-label{font:400 13px "Atkinson Hyperlegible Next",system-ui,sans-serif;fill:#4e5b63}',
-    '.d-value{font:700 19px "Atkinson Hyperlegible Next",system-ui,sans-serif;fill:#1b2a33}',
-    '.d-head{font:600 14px "Atkinson Hyperlegible Next",system-ui,sans-serif;fill:#1b2a33}',
-    '.d-note{font:italic 400 12px "Atkinson Hyperlegible Next",system-ui,sans-serif;fill:#6f7a7f}',
-    '.d-edge{fill:none;stroke:#6f7a7f;stroke-width:1.5}',
-    '.d-edge-label{font:400 12px "Atkinson Hyperlegible Next",system-ui,sans-serif;fill:#6f7a7f}</style></defs>',
+    '<path d="M0,0 L10,5 L0,10 z" fill="#465360"/></marker>',
+    '<style>.d-label{font:400 14px "Source Sans 3",Arial,sans-serif;fill:#465360}',
+    '.d-value{font:600 23px "EB Garamond",Georgia,serif;font-variant-numeric:lining-nums;fill:#1E2A36}',
+    '.d-head{font:600 15px "Source Sans 3",Arial,sans-serif;fill:#1E2A36}',
+    '.d-note{font:italic 400 13.5px "Source Sans 3",Arial,sans-serif;fill:#465360}',
+    '.d-edge{fill:none;stroke:#465360;stroke-width:1.5}',
+    '.d-edge-label{font:400 13.5px "Source Sans 3",Arial,sans-serif;fill:#465360}</style></defs>',
     head(20, paste("First line:", first), c1),
     head(352, paste("Second line:", second), c2),
     head(684, "Third line: fluphenazine decanoate", c3),
     col_block(20, c1, 1, 4, 6, 8, TRUE),
     col_block(352, c2, 2, 5, 7, 9, FALSE),
     node(684, 196, 296, 60, "Residual phase, on drug", yrs(3), c3),
-    '<rect x="20" y="420" width="960" height="44" rx="10" fill="#e9ede9"/>',
+    '<rect x="20" y="420" width="960" height="44" fill="#F0EEE6"/>',
     '<text x="40" y="447" class="d-label">Death is possible from every state, and the risk rises with age.</text>',
     '</svg>')
   HTML(svg)

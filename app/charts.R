@@ -1,28 +1,8 @@
 # app/charts.R
 # ---------------------------
-# Charts for the Shiny app (plotly). One fixed colour per drug; hairline grids;
+# Charts for the Shiny app (plotly), styled by lub_axis() and lub_plotly() in lubinga_style.R. One fixed colour per drug; hairline grids;
 # every chart has a table or direct labels so colour never carries meaning alone.
 # ---------------------------
-
-axis_style <- function(title = "", ...) {
-  list(title = list(text = title, font = list(size = 13, color = ui_ink$secondary), standoff = 12),
-       gridcolor = ui_ink$grid, gridwidth = 1, zerolinecolor = ui_ink$axis, zerolinewidth = 1,
-       linecolor = ui_ink$axis, tickfont = list(size = 12, color = ui_ink$secondary),
-       automargin = TRUE, ...)
-}
-
-style_chart <- function(p, filename = "chart", legend = FALSE, ...) {
-  p %>%
-    layout(font = list(family = app_font, size = 13, color = ui_ink$secondary),
-           paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = "rgba(0,0,0,0)",
-           hoverlabel = list(bgcolor = "#fcfcfb", bordercolor = "#c5ccc8",
-                             font = list(family = app_font, size = 13, color = ui_ink$primary), align = "left"),
-           showlegend = legend, separators = ".,", ...) %>%
-    config(displaylogo = FALSE, responsive = TRUE,
-           modeBarButtonsToRemove = c("lasso2d", "select2d", "autoScale2d", "hoverClosestCartesian",
-                                      "hoverCompareCartesian", "toggleSpikelines"),
-           toImageButtonOptions = list(format = "png", scale = 2, filename = filename))
-}
 
 pad_range <- function(x, frac = 0.12, include = NULL) {
   r <- range(c(x, include), na.rm = TRUE)
@@ -40,33 +20,33 @@ plane_chart <- function(model, width = 1000) {
   p <- plot_ly()
   if (nrow(fr) > 1) {
     p <- add_trace(p, x = fr$delta_outcomes, y = fr$delta_costs, type = "scatter", mode = "lines",
-                   line = list(color = ui_ink$primary, width = 2), hoverinfo = "skip", showlegend = FALSE)
+                   line = list(color = lub_cols$ink, width = 2), hoverinfo = "skip", showlegend = FALSE)
   }
   # label offsets: alternate below/above in order of cost so close points don't collide
   ord <- rank(pts$delta_costs, ties.method = "first")
-  ay  <- (if (width < 600) c(40, -40, 84, -84, 40) else c(34, -34, 64, -64, 34))[ord]
+  ay  <- (if (width < 600) c(40, -40, 84, -84, -40) else c(34, -34, 64, -64, -34))[ord]
   ann <- list()
   for (i in seq_len(nrow(pts))) {
     d <- pts$intervention[i]; on <- pts$status[i] == "On frontier"
     p <- add_trace(p, x = pts$delta_outcomes[i], y = pts$delta_costs[i], type = "scatter", mode = "markers",
-                   marker = list(size = 15, color = if (on) drug_cols[[d]] else ui_ink$surface,
+                   marker = list(size = 15, color = if (on) drug_cols[[d]] else lub_cols$paper,
                                  line = list(color = drug_cols[[d]], width = 3)),
                    hovertemplate = paste0("<b>", d, "</b><br>Cost per patient: ", fmt_usd(pts$costs[i]),
                                           "<br>DALYs per patient: ", fmt_num(pts$outcomes[i], 3),
                                           "<br>", pts$status[i], "<extra></extra>"),
                    showlegend = FALSE)
     ann[[i]] <- list(x = pts$delta_outcomes[i], y = pts$delta_costs[i], text = d, showarrow = TRUE,
-                     arrowhead = 0, arrowwidth = 1, arrowcolor = ui_ink$axis, ax = 0, ay = ay[i],
-                     font = list(size = 13, color = ui_ink$primary), standoff = 9)
+                     arrowhead = 0, arrowwidth = 1, arrowcolor = lub_cols$neutral, ax = 0, ay = ay[i],
+                     font = list(size = 15, color = lub_cols$ink), standoff = 9)
   }
   p %>%
-    layout(xaxis = axis_style(if (width < 600) paste("DALYs averted vs", tolower(ref)) else paste("DALYs averted per patient, compared with", tolower(ref)),
+    layout(xaxis = lub_axis(if (width < 600) paste("DALYs averted vs", tolower(ref)) else paste("DALYs averted per patient, compared with", tolower(ref)),
                               range = { r <- pad_range(pts$delta_outcomes, 0.15); if (width < 600) r[1] <- r[1] - 0.25 * diff(r); r },
                               tickformat = ".3f", nticks = if (width < 600) 4 else 8),
-           yaxis = axis_style("Incremental cost per patient (US$)", range = pad_range(pts$delta_costs, 0.3),
+           yaxis = lub_axis("Incremental cost per patient (US$)", range = pad_range(pts$delta_costs, 0.3),
                               tickformat = "$,.0f"),
            annotations = ann, margin = list(t = 10, r = 20, b = 10, l = 10)) %>%
-    style_chart("cost-effectiveness-plane")
+    lub_plotly("cost-effectiveness-plane")
 }
 
 # ── One-way analysis: tornado diagram ──────────────────────────────────────────
@@ -105,7 +85,7 @@ tornado_chart <- function(ow, info, n, outcome, drug, comp, width = 1000) {
   d <- tornado_data(ow, info, n, if (narrow) 24 else 46)
   base <- ow$owsa_basecase
   f <- owsa_value_fmt(outcome)
-  col <- c(low = "#86b6ef", high = "#1c5cab")
+  col <- c(low = "#A9ACA9", high = lub_cols$soft)
   hov <- function(which, inval, res) paste0("<b>", d$label, "</b><br>", which, " input: ", inval,
                                             "<br>Result: ", f(res), "<extra></extra>")
   # draw each row's longer bar first, so the shorter one stays visible when both fall on the same side
@@ -155,30 +135,29 @@ tornado_chart <- function(ow, info, n, outcome, drug, comp, width = 1000) {
                            hovertemplate = m$hover)
     }
     edge <- function(x) list(type = "line", xref = "x", yref = "paper", x0 = x, x1 = x, y0 = 0, y1 = 1,
-                             line = list(color = ui_ink$axis, width = 1, dash = "dot"))
+                             line = list(color = lub_cols$neutral, width = 1, dash = "dot"))
     shapes <- list(edge(xr[1] - 0.35 * strip), edge(xr[2] + 0.35 * strip))
     # strip names sit in the row of tick labels, under each strip
     head <- function(x, text) list(x = x, y = 0, xref = "x", yref = "paper", yanchor = "top", yshift = -6, showarrow = FALSE,
-                                   text = text, font = list(size = 12, color = ui_ink$secondary))
+                                   text = text, font = list(size = 14, color = lub_cols$soft))
     notes <- list(head(xr[1] - 0.7 * strip, "Dominant"), head(xr[2] + 0.7 * strip, "Dominated"))
   }
 
   p %>%
     layout(barmode = "overlay", bargap = 0.3,
-           xaxis = do.call(axis_style, c(list(if (narrow) switch(outcome, cost = "Incremental cost (US$)", outcome = "DALYs averted",
+           xaxis = do.call(lub_axis, c(list(if (narrow) switch(outcome, cost = "Incremental cost (US$)", outcome = "DALYs averted",
                                                                   ICER = "Cost per DALY averted (US$)", NMB = "Net monetary benefit (US$)")
                                               else owsa_axis_title(outcome, drug, comp),
                                               tickformat = if (outcome == "outcome") ".4f" else "$,.2~f", zeroline = TRUE,
                                               nticks = if (narrow) 4 else 8, tickangle = 0), xaxis_extra)),
-           yaxis = axis_style("", categoryorder = "array", categoryarray = d$label_short,
-                              tickfont = list(size = if (narrow) 11.5 else 12.5, color = ui_ink$primary), gridcolor = "rgba(0,0,0,0)"),
+           yaxis = lub_axis("", categoryorder = "array", categoryarray = d$label_short,
+                              tickfont = list(size = if (narrow) 13 else 14.5, color = lub_cols$ink), gridcolor = "rgba(0,0,0,0)"),
            shapes = c(list(list(type = "line", xref = "x", yref = "paper", x0 = base, x1 = base, y0 = 0, y1 = 1,
-                                line = list(color = ui_ink$primary, width = 1.5))), shapes),
+                                line = list(color = lub_cols$ink, width = 1.5))), shapes),
            annotations = notes,
-           legend = list(orientation = "h", x = 0, y = 1, yanchor = "bottom", xanchor = "left", itemclick = FALSE,
-                         itemdoubleclick = FALSE, traceorder = "normal", font = list(size = 12.5, color = ui_ink$secondary)),
+           legend = list(itemclick = FALSE, itemdoubleclick = FALSE, traceorder = "normal"),
            margin = list(t = 36, r = if (narrow) 8 else 20, b = 10, l = 6)) %>%
-    style_chart("tornado", legend = TRUE)
+    lub_plotly("tornado", legend = TRUE)
 }
 
 # ── Probabilistic analysis: acceptability curves ───────────────────────────────
@@ -186,23 +165,22 @@ ceac_chart <- function(ce, wtp) {
   p <- plot_ly()
   for (d in drug_order) {
     p <- add_trace(p, x = ce$WTP, y = ce[[d]], type = "scatter", mode = "lines", name = d,
-                   line = list(color = drug_cols[[d]], width = 2.5, shape = "linear"),
+                   line = list(color = drug_cols[[d]], width = 3, dash = drug_dash[[d]], shape = "linear"),
                    hovertemplate = paste0(d, ": %{y:.0%}<extra></extra>"))
   }
   p %>%
     layout(hovermode = "x unified",
-           xaxis = axis_style("Willingness to pay per DALY averted (US$)", tickformat = "$,.0f",
+           xaxis = lub_axis("Willingness to pay per DALY averted (US$)", tickformat = "$,.0f",
                               hoverformat = ",.0f", range = c(0, max(ce$WTP))),
-           yaxis = axis_style("Probability of being the most cost-effective drug", tickformat = ".0%", range = c(0, 1.02)),
+           yaxis = lub_axis("Probability of being the most cost-effective drug", tickformat = ".0%", range = c(0, 1.02)),
            shapes = list(list(type = "line", xref = "x", yref = "paper", x0 = wtp, x1 = wtp, y0 = 0, y1 = 1,
-                              line = list(color = ui_ink$secondary, width = 1, dash = "dot"))),
+                              line = list(color = lub_cols$soft, width = 1, dash = "dot"))),
            annotations = list(list(x = wtp, y = 0.97, xref = "x", yref = "paper", yanchor = "top", xanchor = "left",
                                    text = paste0("threshold ", fmt_usd(wtp)), showarrow = FALSE, xshift = 4,
-                                   font = list(size = 12, color = ui_ink$secondary), bgcolor = "rgba(252,252,251,0.85)")),
-           legend = list(orientation = "h", x = 0, y = 1.02, yanchor = "bottom", xanchor = "left",
-                         font = list(size = 13, color = ui_ink$primary)),
+                                   font = list(size = 14, color = lub_cols$soft), bgcolor = "rgba(251,250,246,0.85)")),
+           legend = list(itemwidth = 45),     # wide enough to show each line type
            margin = list(t = 40, r = 20, b = 10, l = 10)) %>%
-    style_chart("acceptability-curves", legend = TRUE)
+    lub_plotly("acceptability-curves", legend = TRUE)
 }
 
 # ── Probabilistic analysis: one cost-effectiveness plane per drug ──────────────
@@ -217,12 +195,12 @@ psa_plane_chart <- function(psa, ref, wtp) {
     d <- others[i]
     plot_ly() %>%
       add_trace(x = wx, y = wtp * wx, type = "scatter", mode = "lines", hoverinfo = "skip",
-                line = list(color = ui_ink$muted, width = 1, dash = "dot"), showlegend = FALSE) %>%
+                line = list(color = lub_cols$soft, width = 1, dash = "dot"), showlegend = FALSE) %>%
       add_trace(x = dx[[i]], y = dy[[i]], type = "scatter", mode = "markers", showlegend = FALSE,
                 marker = list(color = drug_cols[[d]], size = 6, opacity = 0.45),
                 hovertemplate = paste0("<b>", d, "</b><br>DALYs averted: %{x:.3f}<br>Incremental cost: %{y:$,.0f}<extra></extra>")) %>%
       add_trace(x = mean(dx[[i]]), y = mean(dy[[i]]), type = "scatter", mode = "markers", showlegend = FALSE,
-                marker = list(color = drug_cols[[d]], size = 13, line = list(color = ui_ink$surface, width = 2)),
+                marker = list(color = drug_cols[[d]], size = 13, line = list(color = lub_cols$paper, width = 2)),
                 hovertemplate = paste0("<b>", d, ", mean</b><br>DALYs averted: %{x:.3f}<br>Incremental cost: %{y:$,.0f}<extra></extra>"))
   })
   p <- subplot(panels, nrows = 2, shareX = TRUE, shareY = TRUE, margin = c(0.03, 0.03, 0.07, 0.07))
@@ -233,12 +211,12 @@ psa_plane_chart <- function(psa, ref, wtp) {
   titles <- lapply(seq_along(others), function(i) {
     list(text = paste0("<b>", others[i], "</b>"), xref = paste0("x", axn(colk(i)), " domain"), yref = paste0("y", axn(rowk(i)), " domain"),
          x = 0.02, y = 0.98, xanchor = "left", yanchor = "top", showarrow = FALSE,
-         font = list(size = 13, color = ui_ink$primary), bgcolor = "rgba(252,252,251,0.85)")
+         font = list(size = 15, color = lub_cols$ink), bgcolor = "rgba(251,250,246,0.85)")
   })
   lay <- list(annotations = titles, margin = list(t = 10, r = 20, b = 10, l = 10))
   for (k in 1:2) {
-    lay[[paste0("xaxis", axn(k))]] <- axis_style(paste("DALYs averted, compared with", tolower(ref)), range = xr, tickformat = ".2f")
-    lay[[paste0("yaxis", axn(k))]] <- axis_style("Incremental cost (US$)", range = yr, tickformat = "$,.0f")
+    lay[[paste0("xaxis", axn(k))]] <- lub_axis(paste("DALYs averted, compared with", tolower(ref)), range = xr, tickformat = ".2f")
+    lay[[paste0("yaxis", axn(k))]] <- lub_axis("Incremental cost (US$)", range = yr, tickformat = "$,.0f")
   }
-  do.call(layout, c(list(p), lay)) %>% style_chart("psa-planes")
+  do.call(layout, c(list(p), lay)) %>% lub_plotly("psa-planes")
 }

@@ -5,11 +5,10 @@
 # ---------------------------
 
 # Parameter ────────────────────────────────────────────────────────────────────
-param_modal <- function(row, section, edited, used) {
+param_modal <- function(row, section, edited) {
   modalDialog(
     title = div(div(row$Parameter),
                 div(class = "modal-sub", tags$span(class = "var-code", row$variable), paste0("  in ", section))),
-    if (!used) div(class = "note", "The model doesn't use this input, so changing it won't change any result."),
     div(class = "ed-section",
         selectInput("pe_dist", "Distribution in the probabilistic analysis", width = "100%",
                     choices = c("Fixed (the same in every draw)" = "fixed", "Normal" = "normal",
@@ -28,7 +27,7 @@ param_modal <- function(row, section, edited, used) {
             checkboxInput("pe_scale", "Move the low, high and standard error in proportion when the base case changes", TRUE))),
     uiOutput("pe_feedback"),
     footer = tagList(
-      if (edited) actionButton("pe_reset", "Reset to the published value", class = "btn-outline-secondary"),
+      if (edited) actionButton("pe_reset", "Reset to the published value"),
       modalButton("Cancel"),
       uiOutput("pe_save_ui", inline = TRUE)),
     size = "l", easyClose = TRUE)
@@ -62,7 +61,7 @@ tp_modal <- function(drug, rows, edited) {
       actionLink("tp_from_counts", "Set the base case from the counts.")),
     uiOutput("tp_feedback"),
     footer = tagList(
-      if (edited) actionButton("tp_reset", "Reset to the published values", class = "btn-outline-secondary"),
+      if (edited) actionButton("tp_reset", "Reset to the published values"),
       modalButton("Cancel"),
       uiOutput("tp_save_ui", inline = TRUE)),
     size = "l", easyClose = TRUE)
@@ -94,7 +93,7 @@ value_modal <- function(table, row, edited) {
     numericInput("ve_value", "Value", value = row[[spec$col]], width = "220px"),
     uiOutput("ve_feedback"),
     footer = tagList(
-      if (edited) actionButton("ve_reset", "Reset to the published value", class = "btn-outline-secondary"),
+      if (edited) actionButton("ve_reset", "Reset to the published value"),
       modalButton("Cancel"),
       uiOutput("ve_save_ui", inline = TRUE)),
     size = "m", easyClose = TRUE)

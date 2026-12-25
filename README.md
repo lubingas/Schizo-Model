@@ -162,7 +162,7 @@ In the probabilistic analysis, probabilities, proportions and disability weights
 | `R/data_input.R` | Reads the inputs and model settings into one list |
 | `R/00_packages.R` | Loads the packages the model uses |
 | `main.R` | Runs the base case, one-way analysis (tornado), PSA and acceptability curves |
-| `app.R`, `app/`, `www/` | The interactive Shiny app: page layout and server (`app.R`), helpers, charts and input editors (`app/`), styles, font, icon and the model structure figure (`www/`) |
+| `app.R`, `app/`, `lubinga_style.R`, `www/` | The interactive Shiny app: page layout and server (`app.R`), helpers, charts and input editors (`app/`), the look it shares with my other apps (`lubinga_style.R`, `www/lubinga/`), and its own styles, icon and the model structure figure (`www/`) |
 
 ## Changes since the 2015 publication
 
@@ -238,8 +238,8 @@ Shiny loads the files in `R/` automatically before `app.R`. To deploy it to shin
 rsconnect::deployApp(appName = "schizo-model")
 ```
 
-`.rscignore` leaves the Excel model out of the deployed bundle. The app uses the Atkinson Hyperlegible Next and Mono fonts (SIL Open Font License, `www/fonts/OFL.txt`), bundled so they work offline.
+`.rscignore` leaves the Excel model out of the deployed bundle. The app uses the EB Garamond and Source Sans 3 fonts (SIL Open Font License, licences in `www/lubinga/fonts/`), bundled so they work offline.
 
 ## Licence
 
-The code is released under the MIT License (see `LICENSE`). The bundled fonts are under the SIL Open Font License (see `www/fonts/OFL.txt`). The published article is not covered by this licence.
+The code is released under the MIT License (see `LICENSE`). The bundled fonts are under the SIL Open Font License (see `www/lubinga/fonts/`). The published article is not covered by this licence.

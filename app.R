@@ -10,6 +10,7 @@ library(bslib)
 library(reactable)
 library(writexl)
 
+source("lubinga_style.R", local = TRUE)     # the slide style, shared by the Shiny apps; www/app.css has what only this app needs
 source("app/helpers.R", local = TRUE)
 source("app/charts.R", local = TRUE)
 source("app/editors.R", local = TRUE)
@@ -26,18 +27,10 @@ run_base <- function(inputs) {
 }
 published_model <- run_base(published)
 
-rt_theme <- reactableTheme(
-  color = ui_ink$primary, backgroundColor = "transparent", borderColor = "#dde2de",
-  highlightColor = "#eef1ee", cellPadding = "9px 10px",
-  style = list(fontFamily = "'Atkinson Hyperlegible Next', system-ui, sans-serif", fontSize = "0.92rem"),
-  headerStyle = list(fontWeight = 600, color = ui_ink$secondary, fontSize = "0.84rem", borderBottomColor = "#c5ccc8"),
-  groupHeaderStyle = list(fontWeight = 600),
-  searchInputStyle = list(width = "100%", maxWidth = "420px", borderColor = "#c5ccc8", borderRadius = "8px",
-                          padding = "6px 10px", marginBottom = "10px", backgroundColor = "#fcfcfb"),
-  rowSelectedStyle = list(backgroundColor = "#eef1ee"))
+rt_theme <- lub_reactable()
 
 edit_button <- function(input_id, value, label) {
-  tags$button(type = "button", class = "btn btn-sm btn-outline-secondary", style = "padding: 0.15rem 0.7rem;",
+  tags$button(type = "button", class = "btn btn-default btn-edit",
               `aria-label` = label,
               onclick = sprintf("event.stopPropagation(); Shiny.setInputValue('%s', %s, {priority: 'event'})", input_id, value),
               "Edit")
@@ -52,53 +45,41 @@ row_click_js <- function(input_id, key = "row_id") {
 
 # ── UI ────────────────────────────────────────────────────────────────────────
 
-theme <- bs_theme(version = 5, bg = "#f2f4f1", fg = "#1b2a33", primary = "#1b2a33", secondary = "#4e5b63",
-                  base_font = font_collection("Atkinson Hyperlegible Next", "system-ui", "sans-serif"),
-                  heading_font = font_collection("Atkinson Hyperlegible Next", "system-ui", "sans-serif"),
-                  "font-size-base" = "0.9375rem")
-
 overview_panel <- nav_panel(
   "Overview", value = "overview",
-  div(class = "overview-intro",
-      div(h1("Which antipsychotic should patients with schizophrenia in Uganda start on?"),
-          p(class = "lede",
-            "This model follows patients with schizophrenia from age 25 for the rest of their lives and compares five drugs ",
-            "they could start on: chlorpromazine, haloperidol, quetiapine, risperidone and olanzapine. It adds up the costs ",
-            "of care, in 2012 US dollars, and the healthy life lost, in disability-adjusted life years (DALYs). Fewer DALYs is better.")),
-      div(p("Each year a patient can stay stable on their drug, switch because of side effects or poor response, stop for ",
-            "other reasons, relapse and go to hospital, or die. Switching moves them to a second drug and then to a monthly ",
-            "fluphenazine injection."),
-          div(class = "drug-picker",
-              radioButtons("ov_drug", "Show the years spent in each state for patients who start on", inline = TRUE,
-                           choiceNames = lapply(drug_order, drug_tag), choiceValues = drug_order,
-                           selected = "Olanzapine")))),
-  div(class = "diagram-wrap",
-      uiOutput("diagram"),
-      uiOutput("diagram_caption")),
-  layout_columns(
-    col_widths = c(8, 4), class = "mt-4",
-    card(card_header(h2("Years in each state, by first drug"),
-                     p(class = "card-sub", "Average years per patient, not discounted")),
-         card_body(div(style = "overflow-x: auto;", uiOutput("years_table")))),
-    div(h2("The study"),
-        div(class = "citation",
-            p("Lubinga SJ, Mutamba BB, Nganizi A, Babigumira JB. A cost-effectiveness analysis of antipsychotics for ",
-              "treatment of schizophrenia in Uganda. ", tags$em("Applied Health Economics and Health Policy"),
-              " 2015;13(5):493–506. ",
-              tags$a(href = "https://doi.org/10.1007/s40258-015-0176-3", target = "_blank", rel = "noopener",
-                     "doi:10.1007/s40258-015-0176-3"))),
-        p(class = "small-print", style = "margin-top: 1rem;",
-          "This app runs a corrected R version of the published Excel model, so its results differ a little from the paper. ",
-          actionLink("goto_about", "See what changed."),
-          " Every input can be edited on the Inputs page, and the results update straight away."))))
+  lub_section("The model",
+    p("This model follows patients with schizophrenia from age 25 for the rest of their lives and compares five drugs ",
+      "they could start on: chlorpromazine, haloperidol, quetiapine, risperidone and olanzapine. It adds up the costs ",
+      "of care, in 2012 US dollars, and the healthy life lost, in disability-adjusted life years (DALYs). Fewer DALYs is better."),
+    p("Each year a patient can stay stable on their drug, switch because of side effects or poor response, stop for ",
+      "other reasons, relapse and go to hospital, or die. Switching moves them to a second drug and then to a monthly ",
+      "fluphenazine injection.")),
+  lub_block("Years in each state", "Average years per patient, not discounted",
+    div(class = "drug-picker",
+        radioButtons("ov_drug", "Show the years spent in each state for patients who start on", inline = TRUE,
+                     choiceNames = lapply(drug_order, drug_tag), choiceValues = drug_order,
+                     selected = "Olanzapine")),
+    div(class = "diagram-wrap", uiOutput("diagram")),
+    uiOutput("diagram_caption"),
+    h3("By first drug", class = "table-title"),
+    div(class = "scroll-x", uiOutput("years_table"))),
+  lub_section("The study",
+    p("Lubinga SJ, Mutamba BB, Nganizi A, Babigumira JB. A cost-effectiveness analysis of antipsychotics for ",
+      "treatment of schizophrenia in Uganda. ", tags$em("Applied Health Economics and Health Policy"),
+      " 2015;13(5):493–506. ",
+      tags$a(href = "https://doi.org/10.1007/s40258-015-0176-3", target = "_blank", rel = "noopener",
+             "doi:10.1007/s40258-015-0176-3")),
+    lub_note("This app runs a corrected R version of the published Excel model, so its results differ a little from the paper. ",
+             actionLink("goto_about", "See what changed."),
+             " Every input can be edited on the Inputs page, and the results update straight away.")))
 
 inputs_panel <- nav_panel(
   "Inputs", value = "inputs",
   div(class = "inputs-toolbar",
-      div(h1("Model inputs", style = "margin-bottom: 0.2rem;"), uiOutput("edit_summary")),
+      div(h2("Model inputs"), uiOutput("edit_summary")),
       div(class = "actions",
-          actionButton("reset_all", "Reset all inputs", class = "btn-outline-secondary"),
-          downloadButton("dl_inputs", "Download inputs (.xlsx)", class = "btn-outline-secondary"),
+          actionButton("reset_all", "Reset all inputs"),
+          downloadButton("dl_inputs", "Download inputs (.xlsx)"),
           div(class = "upload-input",
               fileInput("ul_inputs", NULL, accept = ".xlsx", buttonLabel = "Upload inputs (.xlsx)")))),
   navset_underline(
@@ -106,7 +87,7 @@ inputs_panel <- nav_panel(
     nav_panel("Parameters", value = "params",
               p(class = "tab-intro",
                 "Select a row to edit its base case, its range for the one-way analysis, or its distribution for the ",
-                "probabilistic analysis. Inputs marked as not used are in the original spreadsheet but don't affect the model."),
+                "probabilistic analysis."),
               reactableOutput("tbl_params")),
     nav_panel("Transition probabilities", value = "tps",
               p(class = "tab-intro",
@@ -119,119 +100,111 @@ inputs_panel <- nav_panel(
                 "The WHO life table for Uganda gives the risk of dying within each 5-year age group; the model converts it ",
                 "to a yearly risk. The extra yearly risk of death with schizophrenia is added to it, and the life expectancy ",
                 "counts the years of life lost at each death. Select a row to edit it."),
-              layout_columns(col_widths = c(4, 4, 4),
-                             card(card_header(h3("General population, risk of death within each 5-year age group")), reactableOutput("tbl_lifeTab")),
-                             card(card_header(h3("Extra yearly risk with schizophrenia")), reactableOutput("tbl_schizoTab")),
-                             card(card_header(h3("Remaining life expectancy (years)")), reactableOutput("tbl_lifeExp")))),
+              div(class = "three-up",
+                  div(h3("General population, risk of death within each 5-year age group"), reactableOutput("tbl_lifeTab")),
+                  div(h3("Extra yearly risk with schizophrenia"), reactableOutput("tbl_schizoTab")),
+                  div(h3("Remaining life expectancy (years)"), reactableOutput("tbl_lifeExp")))),
     nav_panel("Price index", value = "cpi",
               p(class = "tab-intro",
                 "Uganda's consumer price index. The model uses it to bring 2001 laboratory prices to 2012; the other prices ",
                 "are already in 2012 US dollars."),
-              div(style = "max-width: 420px;", card(reactableOutput("tbl_cpi")))),
+              div(style = "max-width: 420px;", reactableOutput("tbl_cpi"))),
     nav_panel("Model settings", value = "settings",
-              layout_columns(
-                col_widths = c(6, 6), class = "mt-3",
-                card(card_header(h3("Time horizon")),
-                     card_body(sliderInput("set_horizon", "Years followed, from the age of onset", min = 5, max = 70,
-                                           value = published$nCycles, step = 1, width = "100%"),
-                               p(class = "small-print", "By default the model follows patients for 70 years, to age 95. The Excel model behind the paper stopped after 62 years."))),
-                card(card_header(h3("Threshold for cost-effectiveness")),
-                     card_body(numericInput("set_wtp", "Willingness to pay per DALY averted (US$)", value = published_wtp,
-                                            min = 0, step = 100, width = "260px"),
-                               p(class = "small-print",
-                                 "The default is three times Uganda's 2012 GDP per capita (US$547), the World Health Organization's ",
-                                 "upper threshold at the time. It sets the headline, the net benefit column, the net benefit in the one-way analysis and the marked point on the curves."))))))
+              div(class = "two-up",
+                  lub_settings("Time horizon",
+                    sliderInput("set_horizon", "Years followed, from the age of onset", min = 5, max = 70,
+                                value = published$nCycles, step = 1, width = "100%"),
+                    p(class = "small-print", "By default the model follows patients for 70 years, to age 95. The Excel model behind the paper stopped after 62 years.")),
+                  lub_settings("Threshold for cost-effectiveness",
+                    numericInput("set_wtp", "Willingness to pay per DALY averted (US$)", value = published_wtp,
+                                 min = 0, step = 100, width = "260px"),
+                    p(class = "small-print",
+                      "The default is three times Uganda's 2012 GDP per capita (US$547), the World Health Organization's ",
+                      "upper threshold at the time. It sets the headline, the net benefit column, the net benefit in the one-way analysis and the marked point on the curves.")))))
 )
 
 base_panel <- nav_panel(
   "Base case", value = "base",
-  card(card_header(h2("Costs and DALYs per patient"), uiOutput("base_sub")),
-       card_body(reactableOutput("tbl_base"))),
-  layout_columns(
-    col_widths = c(8, 4), class = "mt-2",
-    card(card_header(h2("Cost-effectiveness plane"),
-                     p(class = "card-sub", "Each drug compared with the one that leaves the most DALYs")),
-         card_body(plotlyOutput("plane", height = "460px"))),
-    div(h3("Reading the plane"),
-        p("A drug further right averts more DALYs; a drug lower down costs less. The line joins the drugs on the efficiency ",
-          "frontier: the options worth considering, because no other drug, or mix of two, gives more health for less money."),
-        p("Filled points are on the frontier. Hollow points are dominated."),
-        p(class = "small-print", "Hover over a point for its costs and DALYs. The menu at the top right of the chart saves it as an image.")))
+  lub_block("Costs and DALYs per patient", uiOutput("base_sub"), reactableOutput("tbl_base")),
+  lub_block("Cost-effectiveness plane", "Each drug compared with the one that leaves the most DALYs",
+    div(class = "chart-notes",
+        plotlyOutput("plane", height = "480px"),
+        div(h3("How to interpret the plane"),
+            p("A drug further right averts more DALYs; a drug lower down costs less. The line joins the drugs on the efficiency ",
+              "frontier: the options worth considering, because no other drug, or mix of two, gives more health for less money."),
+            p("Filled points are on the frontier. Hollow points are dominated."),
+            p(class = "small-print", "Hover over a point for its costs and DALYs. The menu at the top right of the chart saves it as an image."))))
 )
 
 oneway_panel <- nav_panel(
   "One-way analysis", value = "oneway",
-  card(card_body(
+  lub_settings("One-way analysis settings",
     div(class = "controls",
-        selectInput("ow_drug", "Drug", choices = drug_order, selected = "Olanzapine", width = "180px"),
-        selectInput("ow_comp", "Compared with", choices = drug_order, selected = "Risperidone", width = "180px"),
-        selectInput("ow_outcome", "Result", width = "220px",
+        selectInput("ow_drug", "Drug", choices = drug_order, selected = "Olanzapine", width = "170px"),
+        selectInput("ow_comp", "Compared with", choices = drug_order, selected = "Risperidone", width = "170px"),
+        selectInput("ow_outcome", "Result", width = "225px",
                     choices = c("Incremental cost" = "cost", "DALYs averted" = "outcome", "Cost per DALY averted" = "ICER",
                                 "Net monetary benefit" = "NMB")),
-        div(class = "ctl-wide", sliderInput("ow_n", "Inputs shown", min = 5, max = 40, value = 15, step = 1, width = "220px")),
+        div(class = "ctl-wide", sliderInput("ow_n", "Inputs shown", min = 5, max = 40, value = 15, step = 1, width = "200px")),
         actionButton("ow_run", "Run the one-way analysis", class = "btn-primary")),
-    p(class = "small-print", style = "margin: 0.8rem 0 0;",
+    p(class = "small-print",
       "Each input moves to its low and then its high value while every other input stays at its base case. ",
-      "Each transition probability moves between the 2.5% and 97.5% points of its distribution from the trial counts, ",
-      "and that drug's other transition probabilities are rescaled so they still add up to 1. ",
-      "Net monetary benefit values each DALY averted at the willingness-to-pay threshold in the model settings and subtracts the extra cost. ",
-      "A cost per DALY averted only ranks runs where the drug costs more and averts more; runs where it becomes dominant, ",
-      "dominated, or cheaper but less effective are marked at the edges of the chart instead. ",
-      "After a run, change the drugs or the result to see them straight away."))),
+      "After a run, change the drugs or the result to see them straight away."),
+    tags$details(class = "small-print", tags$summary("How the ranges and results are calculated"),
+      p("Each transition probability moves between the 2.5% and 97.5% points of its distribution from the trial counts, ",
+        "and that drug's other transition probabilities are rescaled so they still add up to 1. ",
+        "Net monetary benefit values each DALY averted at the willingness-to-pay threshold in the model settings and subtracts the extra cost. ",
+        "A cost per DALY averted only ranks runs where the drug costs more and averts more; runs where it becomes dominant, ",
+        "dominated, or cheaper but less effective are marked at the edges of the chart instead."))),
   uiOutput("ow_stale"),
-  card(card_header(uiOutput("ow_title")), card_body(uiOutput("ow_body")))
+  lub_block(uiOutput("ow_title"), NULL, uiOutput("ow_body"))
 )
 
 psa_panel <- nav_panel(
   "Probabilistic analysis", value = "psa",
-  card(card_body(
+  lub_settings("Probabilistic analysis settings",
     div(class = "controls",
-        numericInput("psa_n", "Number of draws", value = 1000, min = 100, max = 10000, step = 100, width = "150px"),
-        numericInput("psa_seed", "Random seed", value = 1234, step = 1, width = "130px"),
-        selectInput("psa_ref", "Planes compared with", choices = drug_order, selected = "Chlorpromazine", width = "190px"),
-        numericInput("psa_maxwtp", "Curves up to (US$ per DALY)", value = 5000, min = 500, step = 500, width = "200px"),
+        numericInput("psa_n", "Number of draws", value = 1000, min = 100, max = 10000, step = 100, width = "160px"),
+        numericInput("psa_seed", "Random seed", value = 1234, step = 1, width = "140px"),
+        selectInput("psa_ref", "Planes compared with", choices = drug_order, selected = "Chlorpromazine", width = "200px"),
+        numericInput("psa_maxwtp", "Curves up to (US$ per DALY)", value = 5000, min = 500, step = 500, width = "240px"),
         actionButton("psa_run", "Run the probabilistic analysis", class = "btn-primary")),
-    p(class = "small-print", style = "margin: 0.8rem 0 0;",
+    p(class = "small-print",
       "Every input with a distribution is drawn at random at the same time, and the model runs once per draw. ",
-      "1,000 draws take about 20 seconds."))),
+      "1,000 draws take about 20 seconds.")),
   uiOutput("psa_stale"),
   uiOutput("psa_body")
 )
 
 about_panel <- nav_panel(
   "About the model", value = "about",
-  div(class = "about-grid",
-      div(h1("About the model"),
-          p("A Markov cohort model with ten health states and yearly cycles. Patients start in the residual phase of schizophrenia ",
-            "on one of five antipsychotics. Each year they can relapse and be hospitalised, switch to a second drug because of side ",
-            "effects or poor response, stop treatment, or die. After the second drug, they move to monthly injections of fluphenazine ",
-            "decanoate. Side effects (extrapyramidal symptoms, weight gain and diabetes) add to costs and to disability."),
-          p("Costs cover staff time, drugs, laboratory tests, hospital capital and overheads, travel, and the time patients and ",
-            "caregivers lose from work, in 2012 US dollars. Outcomes are disability-adjusted life years. Both are discounted ",
-            "at 3% a year. The paper describes every input and its source.")),
-      div(h2("Cite and reuse"),
-          div(class = "citation",
-              p("Lubinga SJ, Mutamba BB, Nganizi A, Babigumira JB. A cost-effectiveness analysis of antipsychotics for treatment ",
-                "of schizophrenia in Uganda. ", tags$em("Applied Health Economics and Health Policy"), " 2015;13(5):493–506. ",
-                tags$a(href = "https://doi.org/10.1007/s40258-015-0176-3", target = "_blank", rel = "noopener",
-                       "doi:10.1007/s40258-015-0176-3"))),
-          p(style = "margin-top: 1rem;", "The model code, its inputs and the original Excel model are on ",
-            tags$a(href = "https://github.com/lubingas/Schizo-Model", target = "_blank", rel = "noopener", "GitHub", .noWS = "outside"), "."))),
-  div(class = "mt-4",
-      h2("Model structure"),
-      div(class = "diagram-wrap",
-          HTML(paste(readLines("www/model_structure.svg", warn = FALSE), collapse = "\n")),   # same file as in the README
-          p(class = "diagram-caption",
-            "Each year patients stay in their state (the loops) or move along one arrow. Every patient starts in the residual phase on their ",
-            "first-line drug. The Overview tab shows how many years patients spend in each state."))),
-  card(class = "mt-4",
-       card_header(h2("How the model calculates results"),
-                   p(class = "card-sub", "Transitions, deaths, DALYs, costs and the comparisons; the model's functions follow these equations term by term")),
-       card_body(class = "equations", model_equations())),
-  card(class = "mt-4",
-       card_header(h2("How this version differs from the published model"),
-                   p(class = "card-sub", "The published results came from the Excel model. This app runs an R version with these corrections.")),
-       card_body(tags$table(class = "diff-table",
+  lub_section("About the model",
+    p("A Markov cohort model with ten health states and yearly cycles. Patients start in the residual phase of schizophrenia ",
+      "on one of five antipsychotics. Each year they can relapse and be hospitalised, switch to a second drug because of side ",
+      "effects or poor response, stop treatment, or die. After the second drug, they move to monthly injections of fluphenazine ",
+      "decanoate. Side effects (extrapyramidal symptoms, weight gain and diabetes) add to costs and to disability."),
+    p("Costs cover staff time, drugs, laboratory tests, hospital capital and overheads, travel, and the time patients and ",
+      "caregivers lose from work, in 2012 US dollars. Outcomes are disability-adjusted life years. Both are discounted ",
+      "at 3% a year. The paper describes every input and its source.")),
+  lub_section("Cite and reuse",
+    p("Lubinga SJ, Mutamba BB, Nganizi A, Babigumira JB. A cost-effectiveness analysis of antipsychotics for treatment ",
+      "of schizophrenia in Uganda. ", tags$em("Applied Health Economics and Health Policy"), " 2015;13(5):493–506. ",
+      tags$a(href = "https://doi.org/10.1007/s40258-015-0176-3", target = "_blank", rel = "noopener",
+             "doi:10.1007/s40258-015-0176-3")),
+    p("The model code, its inputs and the original Excel model are on ",
+      tags$a(href = "https://github.com/lubingas/Schizo-Model", target = "_blank", rel = "noopener", "GitHub", .noWS = "outside"), ".")),
+  lub_block("Model structure", NULL,
+    div(class = "diagram-wrap",
+        HTML(paste(readLines("www/model_structure.svg", warn = FALSE), collapse = "\n"))),   # same file as in the README
+    p(class = "diagram-caption",
+      "Each year patients stay in their state (the loops) or move along one arrow. Every patient starts in the residual phase on their ",
+      "first-line drug. The Overview tab shows how many years patients spend in each state.")),
+  lub_block("How the model calculates results",
+    "Transitions, deaths, DALYs, costs and the comparisons; the model's functions follow these equations term by term",
+    div(class = "equations", model_equations())),
+  lub_block("How this version differs from the published model",
+    "The published results came from the Excel model. This app runs an R version with these corrections.",
+       div(class = "scroll-x", tags$table(class = "diff-table changes-table",
          tags$thead(tags$tr(tags$th("Change"), tags$th("Excel model (2015)"), tags$th("This version"),
                             tags$th(class = "num", "Effect on cost per patient"))),
          tags$tbody(
@@ -283,30 +256,26 @@ about_panel <- nav_panel(
                    tags$td("The WHO life table's probabilities of dying within each 5-year age group were used as yearly probabilities, so patients died about five times too fast: life expectancy from age 25 was 16.7 years, against 39 in the same table"),
                    tags$td("Converted to yearly probabilities. Life expectancy from age 25 is 33.3 years, including the extra mortality from schizophrenia"),
                    tags$td(class = "num", "+$2,619 to +$2,657; 5.5 fewer DALYs"))))),
-       card_footer("Changes interact, so their effects don't add up exactly. Inpatient drug costs also follow the length of stay, as in the Excel model; this only matters in the sensitivity analyses. ",
+       p(class = "small-print", "Changes interact, so their effects don't add up exactly. Inpatient drug costs also follow the length of stay, as in the Excel model; this only matters in the sensitivity analyses. ",
                    "Table 2 of the paper gives the staff at ward rounds the wrong way round; the model's counts (1 clinical officer and 2 nurses at each round) are the correct ones.")),
-  card(class = "mt-3",
-       card_header(h2("Published results and this version"),
-                   p(class = "card-sub", "Per patient; costs in 2012 US$")),
-       card_body(uiOutput("compare_table")))
+  lub_block("Published results and this version", "Per patient; costs in 2012 US$",
+    div(class = "scroll-x", uiOutput("compare_table")))
 )
 
-ui <- page_navbar(
-  id = "nav",
-  title = tags$span(class = "brand",
-                    tags$span(class = "brand-title", "Antipsychotics in Uganda"),
-                    tags$span(class = "brand-sub", "Schizophrenia cost-effectiveness model")),
+ui <- lub_page(
+  title    = "Which antipsychotic should patients with schizophrenia in Uganda start on?",
+  subtitle = "A cost-effectiveness model of five antipsychotics",
+  note     = "Lubinga et al. (2015) Applied Health Economics and Health Policy",
   window_title = "Antipsychotics for schizophrenia in Uganda: a cost-effectiveness model",
-  theme = theme, fillable = FALSE, lang = "en",
-  header = tagList(
-    tags$head(tags$link(rel = "stylesheet", href = "app.css"),
-              tags$link(rel = "icon", type = "image/svg+xml", href = "favicon.svg"),
-              tags$meta(name = "description", content = "Interactive cost-effectiveness model of five antipsychotics for schizophrenia in Uganda (Lubinga et al. 2015).")),
-    uiOutput("verdict")),
+  id       = "nav",
+  head     = tags$head(
+    tags$link(rel = "stylesheet", href = paste0("app.css?", substr(tools::md5sum("www/app.css"), 1, 8))),
+    tags$link(rel = "icon", type = "image/svg+xml", href = "favicon.svg"),
+    tags$meta(name = "description", content = "Interactive cost-effectiveness model of five antipsychotics for schizophrenia in Uganda (Lubinga et al. 2015).")),
+  header   = uiOutput("verdict"),
   overview_panel, inputs_panel, base_panel, oneway_panel, psa_panel, about_panel,
-  footer = div(class = "app-footer",
-               p("Lubinga SJ, Mutamba BB, Nganizi A, Babigumira JB. Applied Health Economics and Health Policy 2015;13(5):493–506. ",
-                 "Model code on ", tags$a(href = "https://github.com/lubingas/Schizo-Model", target = "_blank", rel = "noopener", "GitHub", .noWS = "outside"), "."))
+  footer   = tagList("Lubinga SJ, Mutamba BB, Nganizi A, Babigumira JB. Applied Health Economics and Health Policy 2015;13(5):493–506. ",
+                     "Model code on ", tags$a(href = "https://github.com/lubingas/Schizo-Model", target = "_blank", rel = "noopener", "GitHub", .noWS = "outside"), ".")
 )
 
 # ── Server ────────────────────────────────────────────────────────────────────
@@ -337,18 +306,11 @@ server <- function(input, output, session) {
       tagList(tags$span(class = "chip chip-edited", plural(n_ed(), "edited input")),
               actionLink("goto_inputs", "Review"))
     if (inherits(m, "error")) {
-      return(div(class = "verdict is-error", role = "status",
-                 div(class = "verdict-main",
-                     div(p(class = "verdict-title", "The model can't run with these inputs."),
-                         p(class = "verdict-detail", style = "color: inherit;", conditionMessage(m)))),
-                 div(class = "verdict-status", status)))
+      return(lub_banner("The model can't run with these inputs.", conditionMessage(m), status, warn = TRUE))
     }
     v <- verdict_text(m, wtp())
-    div(class = "verdict", role = "status", `aria-live` = "polite",
-        div(class = "verdict-main",
-            tags$span(class = "verdict-swatch", style = paste0("background:", drug_cols[[v$best]])),
-            div(p(class = "verdict-title", v$title), p(class = "verdict-detail", v$detail))),
-        div(class = "verdict-status", status))
+    lub_banner(tagList(tags$span(class = "drug-dot", style = paste0("background:", drug_cols[[v$best]])), v$title),
+               v$detail, status)
   })
   observeEvent(input$goto_inputs, nav_select("nav", "inputs"))
   observeEvent(input$goto_about, nav_select("nav", "about"))
@@ -372,7 +334,7 @@ server <- function(input, output, session) {
       "In hospital after a relapse" = colSums(yrs[6:9, , drop = FALSE]),
       "Life expectancy from onset" = colSums(yrs))
     sel <- input$ov_drug
-    th <- lapply(drug_order, function(d) tags$th(class = "num", style = if (d == sel) "color: var(--ink);" else NULL, drug_tag(d)))
+    th <- lapply(drug_order, function(d) tags$th(class = "num", style = if (d == sel) "color: var(--ink); font-weight: 700;" else NULL, drug_tag(d)))
     tags$table(class = "diff-table years-table",
                tags$thead(tags$tr(tags$th(""), th)),
                tags$tbody(lapply(names(rows), function(nm) {
@@ -451,7 +413,7 @@ server <- function(input, output, session) {
                     name = p$Parameter[keep], code = p$variable[keep],
                     basecase = p$basecase[keep], low = p$low[keep], high = p$high[keep],
                     dist = dist_summary(p$dist[keep], p$basecase[keep], p$low[keep], p$high[keep], p$sem[keep], p$alpha[keep], p$beta[keep]),
-                    used = p$variable[keep] %in% model_vars, edited = ed[keep], stringsAsFactors = FALSE)
+                    edited = ed[keep], stringsAsFactors = FALSE)
     d <- d[order(d$section, d$row_id), ]
     reactable(
       d, theme = rt_theme, groupBy = "section", defaultExpanded = TRUE, searchable = TRUE, pagination = FALSE,
@@ -459,19 +421,18 @@ server <- function(input, output, session) {
       language = reactableLang(searchPlaceholder = "Search inputs by name or code"),
       rowClass = function(i) if (isTRUE(d$edited[i])) "row-edited" else NULL,
       columns = list(
-        row_id = colDef(show = FALSE), code = colDef(show = FALSE), used = colDef(show = FALSE),
+        row_id = colDef(show = FALSE), code = colDef(show = FALSE, searchable = TRUE),
         section = colDef(name = "", width = 34, class = "group-col"),
         name = colDef(name = "Input", minWidth = 300, cell = function(value, i) {
           div(class = "param-name", div(value),
               div(class = "param-meta", tags$span(class = "var-code", d$code[i]),
-                  if (!d$used[i]) tags$span(class = "chip chip-unused", "not used"),
                   if (isTRUE(d$edited[i])) tags$span(class = "chip chip-edited", "edited")))
         }),
         basecase = colDef(name = "Base case", align = "right", minWidth = 90, cell = function(v) fmt_val(v),
                           class = "num"),
         low = colDef(name = "Low", align = "right", minWidth = 80, cell = function(v) fmt_val(v), class = "num"),
         high = colDef(name = "High", align = "right", minWidth = 80, cell = function(v) fmt_val(v), class = "num"),
-        dist = colDef(name = "Probabilistic analysis", minWidth = 190, style = list(color = ui_ink$secondary)),
+        dist = colDef(name = "Probabilistic analysis", minWidth = 190, style = list(color = lub_cols$soft)),
         edited = colDef(name = "", width = 80, sortable = FALSE, align = "right",
                         cell = function(v, i) edit_button("param_click", d$row_id[i], paste("Edit", d$name[i]))))
     )
@@ -481,7 +442,7 @@ server <- function(input, output, session) {
     i <- input$param_click
     row <- rv$inputs$parameters[i, ]
     rv$edit_row <- i; rv$edit_orig <- row
-    showModal(param_modal(shown_row(row), sections[i], edited = edits()$parameters[i], used = row$variable %in% model_vars))
+    showModal(param_modal(shown_row(row), sections[i], edited = edits()$parameters[i]))
   })
   observeEvent(input$pe_base, {
     o <- rv$edit_orig; b <- input$pe_base
@@ -680,7 +641,7 @@ server <- function(input, output, session) {
   # ── Base case ──────────────────────────────────────────────────────────────
   output$base_sub <- renderUI({
     pr <- getparms(rv$inputs$parameters, value = basecase)
-    p(class = "card-sub", sprintf("Over %s years from age %s, discounted at %s a year (costs) and %s a year (DALYs). Costs in 2012 US$.",
+    p(class = "lub-sub", sprintf("Over %s years from age %s, discounted at %s a year (costs) and %s a year (DALYs). Costs in 2012 US$.",
                                   rv$inputs$nCycles, fmt_val(pr[["age"]]), fmt_pct(pr[["discCosts"]], 1), fmt_pct(pr[["discOutcomes"]], 1)))
   })
   output$tbl_base <- renderReactable({
@@ -714,7 +675,7 @@ server <- function(input, output, session) {
                        cell = function(v, i) if (d$drug[i] == best) "\u2013" else paste0(if (v > 0) "+" else "", fmt_num(v, 3))),
         icer = colDef(name = "Cost per DALY averted", align = "right", class = "num", minWidth = 160, show = show_icer,
                       cell = function(v, i) if (is.na(v) || is.na(d$vs[i])) "\u2013" else
-                        div(fmt_usd(v), div(class = "muted", style = "font-size: 0.8rem;", paste("vs", tolower(d$vs[i]))))),
+                        div(fmt_usd(v), div(class = "muted", style = "font-size: 15px;", paste("vs", tolower(d$vs[i]))))),
         vs = colDef(show = FALSE),
         nmb = colDef(name = sprintf("Net benefit vs %s, at %s/DALY", lw, fmt_usd(w)), align = "right", class = "num", minWidth = 180,
                      cell = function(v, i) if (d$drug[i] == best) "\u2013" else fmt_usd(v, 2)))
@@ -758,7 +719,7 @@ server <- function(input, output, session) {
 
   output$ow_stale <- renderUI({
     s <- ow_state(); if (is.null(s)) return(NULL)
-    if (!identical(s$inputs, rv$inputs)) div(class = "note note-stale", "The inputs have changed since this run. Run the one-way analysis again to update it.")
+    if (!identical(s$inputs, rv$inputs)) lub_note(kind = "warn", "The inputs have changed since this run. Run the one-way analysis again to update it.")
   })
   output$ow_title <- renderUI({
     s <- ow_state(); if (is.null(s) || input$ow_drug == input$ow_comp) return(h2("One-way sensitivity analysis"))
@@ -772,12 +733,12 @@ server <- function(input, output, session) {
               min(input$ow_n, nrow(ow$owsa_data)), nrow(ow$owsa_data), owsa_value_fmt(input$ow_outcome)(ow$owsa_basecase))
     }
     tagList(h2(sprintf("What moves the %s of %s compared with %s", what, tolower(input$ow_drug), tolower(input$ow_comp))),
-            p(class = "card-sub", sub))
+            p(class = "lub-sub", sub))
   })
   output$ow_body <- renderUI({
     s <- ow_state()
-    if (is.null(s)) return(div(class = "empty-state", p("Run the one-way analysis to see which inputs move the result most.")))
-    if (input$ow_drug == input$ow_comp) return(div(class = "empty-state", p("Choose two different drugs.")))
+    if (is.null(s)) return(div(class = "lub-empty", p("Run the one-way analysis to see which inputs move the result most.")))
+    if (input$ow_drug == input$ow_comp) return(div(class = "lub-empty", p("Choose two different drugs.")))
     ow <- ow_pair()
     if (input$ow_outcome == "ICER" && !is.na(ow$owsa_basestatus)) {
       drug <- tolower(input$ow_drug); comp <- tolower(input$ow_comp)
@@ -785,11 +746,11 @@ server <- function(input, output, session) {
                     dominant = sprintf("At the base case %s costs less than %s and averts at least as many DALYs, so it is dominant and there is no cost per DALY averted.", drug, comp),
                     dominated = sprintf("At the base case %s costs more than %s and averts no more DALYs, so it is dominated and there is no cost per DALY averted.", drug, comp),
                     sprintf("At the base case %s costs less than %s but averts fewer DALYs. Swap the two drugs to see the cost per DALY averted of %s compared with %s.", drug, comp, comp, drug))
-      return(div(class = "empty-state", p(msg), p("Net monetary benefit, incremental cost or DALYs averted show what moves this comparison.")))
+      return(div(class = "lub-empty", p(msg), p("Net monetary benefit, incremental cost or DALYs averted show what moves this comparison.")))
     }
     n <- min(input$ow_n, length(s$res$variable))
     tagList(plotlyOutput("tornado", height = paste0(105 + 28 * n, "px")),
-            tags$details(style = "margin-top: 0.8rem;", tags$summary("Show as a table"), reactableOutput("ow_table")))
+            tags$details(class = "as-table", tags$summary("Show as a table"), reactableOutput("ow_table")))
   })
   output$tornado <- renderPlotly({
     s <- ow_state(); req(s)
@@ -827,7 +788,7 @@ server <- function(input, output, session) {
 
   output$psa_stale <- renderUI({
     s <- psa_state(); if (is.null(s)) return(NULL)
-    if (!identical(s$inputs, rv$inputs)) div(class = "note note-stale", "The inputs have changed since this run. Run the probabilistic analysis again to update it.")
+    if (!identical(s$inputs, rv$inputs)) lub_note(kind = "warn", "The inputs have changed since this run. Run the probabilistic analysis again to update it.")
   })
   ceac_data <- reactive({
     s <- psa_state(); req(s)
@@ -836,20 +797,16 @@ server <- function(input, output, session) {
   })
   output$psa_body <- renderUI({
     s <- psa_state()
-    if (is.null(s)) return(card(card_body(div(class = "empty-state", p("Run the probabilistic analysis to see how sure the result is.")))))
+    if (is.null(s)) return(div(class = "lub-empty", p("Run the probabilistic analysis to see how sure the result is.")))
     tagList(
-      layout_columns(
-        col_widths = c(7, 5),
-        card(card_header(h2("Chance each drug is the most cost-effective"),
-                         p(class = "card-sub", sprintf("%s draws, seed %s", format(s$n, big.mark = ","), s$seed))),
-             card_body(plotlyOutput("ceac", height = "430px"))),
-        card(card_header(h2(sprintf("At %s per DALY averted", fmt_usd(wtp()))),
-                         p(class = "card-sub", "Means and 95% intervals across the draws")),
-             card_body(reactableOutput("psa_summary")))),
-      card(class = "mt-2",
-           card_header(h2(sprintf("Each drug compared with %s, draw by draw", tolower(input$psa_ref))),
-                       p(class = "card-sub", "Points below the dotted threshold line are cost-effective at the threshold; the large point is the mean")),
-           card_body(plotlyOutput("psa_planes", height = "560px"))))
+      lub_block("Chance each drug is the most cost-effective",
+                sprintf("%s draws, seed %s", format(s$n, big.mark = ","), s$seed),
+                plotlyOutput("ceac", height = "460px")),
+      lub_block(sprintf("At %s per DALY averted", fmt_usd(wtp())), "Means and 95% intervals across the draws",
+                reactableOutput("psa_summary")),
+      lub_block(sprintf("Each drug compared with %s, draw by draw", tolower(input$psa_ref)),
+                "Points below the dotted threshold line are cost-effective at the threshold; the large point is the mean",
+                plotlyOutput("psa_planes", height = "600px")))
   })
   output$ceac <- renderPlotly(ceac_chart(ceac_data(), wtp()))
   output$psa_planes <- renderPlotly({ s <- psa_state(); req(s); psa_plane_chart(s$res, input$psa_ref, wtp()) })
@@ -866,12 +823,12 @@ server <- function(input, output, session) {
     reactable(d, theme = rt_theme, pagination = FALSE, sortable = TRUE, compact = TRUE,
               defaultSorted = list(p = "desc"),
               columns = list(
-                drug = colDef(name = "Drug", minWidth = 125, cell = function(v) drug_tag(v)),
+                drug = colDef(name = "Drug", minWidth = 150, cell = function(v) drug_tag(v)),
                 cost = colDef(name = "Cost", align = "right", class = "num", minWidth = 112,
-                              cell = function(v, i) div(fmt_usd(v), div(class = "muted", style = "font-size: 0.8rem;", d$cost_ci[i]))),
+                              cell = function(v, i) div(fmt_usd(v), div(class = "muted", style = "font-size: 15px;", d$cost_ci[i]))),
                 cost_ci = colDef(show = FALSE), dalys_ci = colDef(show = FALSE),
                 dalys = colDef(name = "DALYs", align = "right", class = "num", minWidth = 100,
-                               cell = function(v, i) div(fmt_num(v, 2), div(class = "muted", style = "font-size: 0.8rem;", d$dalys_ci[i]))),
+                               cell = function(v, i) div(fmt_num(v, 2), div(class = "muted", style = "font-size: 15px;", d$dalys_ci[i]))),
                 p = colDef(name = "Chance best", align = "right", class = "num", minWidth = 80,
                            cell = function(v) fmt_pct(v))))
   })
