@@ -2,7 +2,7 @@
 # ---------------------------
 # How the model calculates results, for the About tab, typeset with MathJax.
 # The same equations, with a table of the inputs behind each symbol, are in the README;
-# mtrace(), RunModel(), state_weight(), third_line_weight(), ip_costs(), op_costs(), residual_cost(),
+# mtrace(), RunModel(), relapse_phase(), state_weight(), third_line_weight(), ip_costs(), op_costs(), residual_cost(),
 # acute_cost(), third_line_cost(), IncrementalAnalysis(), genProbCE(), owsaPair(), getTPbounds(), owsa()
 # and draw_psa_df() in R/functions.R follow them.
 # ---------------------------
@@ -52,11 +52,12 @@ model_equations <- function() {
     p("Each year, the patients who died in the previous cycle lose the life expectancy \\(e(a_t)\\) at their age (from the same life table), and the living ",
       "accrue the disability weight \\(w_s\\) of their state. Both are discounted at rate \\(r_{\\text{O}}\\):"),
     eq(r"(\text{YLL}_t = q_{t-1}\, e(a_t) \sum_{s \ne \text{D}} \pi_{t-1,s} \ \ (\text{YLL}_0 = 0) \qquad \text{YLD}_t = \sum_s \pi_{t,s}\, w_s \qquad \text{DALYs} = \sum_{t=0}^{T-1} \frac{\text{YLL}_t + \text{YLD}_t}{(1 + r_{\text{O}})^{t}})"),
-    p("A state's disability weight is that of its phase (residual or acute) plus the expected disability from side effects: weight gain (with probability ",
-      "\\(p^{\\text{wt}}_j\\)), EPS (for \\(\\delta_{\\text{EPS}}\\) years) and diabetes. Patients who have stopped treatment have no side effects, and in hospital ",
+    p("A state's disability weight is that of its phase plus the expected disability from side effects: weight gain (with probability ",
+      "\\(p^{\\text{wt}}_j\\)), EPS (for \\(\\delta_{\\text{EPS}}\\) years) and diabetes. In a year with a relapse, the acute weight applies to the ",
+      "\\(L\\) days in hospital and the residual weight to the rest of the year. Patients who have stopped treatment have no side effects, and in hospital ",
       "every patient is on chlorpromazine (\\(w_{\\text{A}}\\) is the weight of all four relapse states):"),
     eq(r"(w_{\text{R}_\ell} = W_{\text{res}} + p^{\text{wt}}_{j_\ell} W_{\text{wt}} + \text{EPS}_{j_\ell}\, \delta_{\text{EPS}}\, W_{\text{EPS}} + \text{DM}_{j_\ell} W_{\text{DM}} \qquad w_{\text{R}_3} = W_{\text{res}} + p^{\text{wt}}_{\text{FLU}} W_{\text{wt}} + \text{EPS}_{\text{FLU}}\, \delta_{\text{EPS}}\, W_{\text{EPS}} + p_{\text{DM,FLU}} W_{\text{DM}})"),
-    eq(r"(w_{\text{S}_\ell} = W_{\text{res}} \qquad w_{\text{A}} = W_{\text{acute}} + p^{\text{wt}}_{\text{CPZ}} W_{\text{wt}} + \text{EPS}_{\text{CPZ}}\, \delta_{\text{EPS}}\, W_{\text{EPS}} + \text{DM}_{\text{CPZ}} W_{\text{DM}} \qquad w_{\text{D}} = 0)"),
+    eq(r"(w_{\text{S}_\ell} = W_{\text{res}} \qquad w_{\text{A}} = W_{\text{res}} + (W_{\text{acute}} - W_{\text{res}})\, \tfrac{L}{365} + p^{\text{wt}}_{\text{CPZ}} W_{\text{wt}} + \text{EPS}_{\text{CPZ}}\, \delta_{\text{EPS}}\, W_{\text{EPS}} + \text{DM}_{\text{CPZ}} W_{\text{DM}} \qquad w_{\text{D}} = 0)"),
     p("The disability from diabetes includes its complications:"),
     eq(r"(W_{\text{DM}} = W_{\text{diab}} + p_{\text{neuro}} W_{\text{neuro}} + p_{\text{foot}} W_{\text{foot}} + p_{\text{imp}} W_{\text{imp}} + p_{\text{neph}} W_{\text{neph}})"),
     p("Every living patient has the same probability of dying, so years of life lost are the same for all five drugs, and the drugs differ in DALYs only through disability."),

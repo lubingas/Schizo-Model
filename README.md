@@ -60,11 +60,11 @@ Each year, the patients who died in the previous cycle lose the life expectancy 
 
 $$\text{YLL}_t = q_{t-1}\, e(a_t) \sum_{s \ne \text{D}} \pi_{t-1,s} \ \ (\text{YLL}_0 = 0) \qquad \text{YLD}_t = \sum_s \pi_{t,s}\, w_s \qquad \text{DALYs} = \sum_{t=0}^{T-1} \frac{\text{YLL}_t + \text{YLD}_t}{(1 + r_{\text{O}})^{t}}$$
 
-A state's disability weight is that of its phase (residual or acute) plus the expected disability from side effects: weight gain (with probability $`p^{\text{wt}}_j`$), EPS (for $\delta_{\text{EPS}}$ years) and diabetes. Patients who have stopped treatment have no side effects, and in hospital every patient is on chlorpromazine:
+A state's disability weight is that of its phase plus the expected disability from side effects: weight gain (with probability $`p^{\text{wt}}_j`$), EPS (for $\delta_{\text{EPS}}$ years) and diabetes. In a year with a relapse, the acute weight applies to the $L$ days in hospital and the residual weight to the rest of the year. Patients who have stopped treatment have no side effects, and in hospital every patient is on chlorpromazine:
 
 $$w_{\text{R}_\ell} = W_{\text{res}} + p^{\text{wt}}_{j_\ell} W_{\text{wt}} + \text{EPS}_{j_\ell}\, \delta_{\text{EPS}}\, W_{\text{EPS}} + \text{DM}_{j_\ell} W_{\text{DM}} \qquad w_{\text{R}_3} = W_{\text{res}} + p^{\text{wt}}_{\text{FLU}} W_{\text{wt}} + \text{EPS}_{\text{FLU}}\, \delta_{\text{EPS}}\, W_{\text{EPS}} + p_{\text{DM,FLU}} W_{\text{DM}}$$
 
-$$w_{\text{S}_\ell} = W_{\text{res}} \qquad w_{\text{A}} = W_{\text{acute}} + p^{\text{wt}}_{\text{CPZ}} W_{\text{wt}} + \text{EPS}_{\text{CPZ}}\, \delta_{\text{EPS}}\, W_{\text{EPS}} + \text{DM}_{\text{CPZ}} W_{\text{DM}} \qquad w_{\text{D}} = 0$$
+$$w_{\text{S}_\ell} = W_{\text{res}} \qquad w_{\text{A}} = W_{\text{res}} + (W_{\text{acute}} - W_{\text{res}})\, \tfrac{L}{365} + p^{\text{wt}}_{\text{CPZ}} W_{\text{wt}} + \text{EPS}_{\text{CPZ}}\, \delta_{\text{EPS}}\, W_{\text{EPS}} + \text{DM}_{\text{CPZ}} W_{\text{DM}} \qquad w_{\text{D}} = 0$$
 
 where $w_{\text{A}}$ is the weight of all four relapse states, and the disability from diabetes includes its complications:
 
@@ -150,7 +150,7 @@ In the probabilistic analysis, probabilities, proportions and disability weights
 | $C_{\text{DM}}$; $c_j$, $n_j$ | `cDiabetes`; `…_cost`, `…_qty` for each drug | $627 a year; Table 2 of the paper |
 | $c_{\text{bz}}$, $n_{\text{bz}}$ | `artane_cost`, `artane_qty` | $0.016, 1 a day |
 
-`mtrace()` and `RunModel()` in `R/functions.R` build the transitions, deaths, DALYs and costs; `state_weight()`, `third_line_weight()`, `ip_costs()`, `op_costs()`, `residual_cost()`, `acute_cost()` and `third_line_cost()` follow the equations for the weights and costs term by term. `IncrementalAnalysis()` finds the frontier, `genProbCE()` and `owsaPair()` work out net benefits, and `getTPbounds()`, `owsa()` and `draw_psa_df()` run the sensitivity analyses.
+`mtrace()` and `RunModel()` in `R/functions.R` build the transitions, deaths, DALYs and costs; `relapse_phase()`, `state_weight()`, `third_line_weight()`, `ip_costs()`, `op_costs()`, `residual_cost()`, `acute_cost()` and `third_line_cost()` follow the equations for the weights and costs term by term. `IncrementalAnalysis()` finds the frontier, `genProbCE()` and `owsaPair()` work out net benefits, and `getTPbounds()`, `owsa()` and `draw_psa_df()` run the sensitivity analyses.
 
 ## Contents
 
@@ -182,6 +182,7 @@ The published results came from the Excel model, which is kept in this repositor
 | **Laboratory tests** (bug) | Tests were costed 12 times a cycle, as if done every month of the year: blood counts for outpatients, and blood counts, syphilis and HIV tests for each hospital stay | As the paper's methods describe: a blood count once a cycle, and the hospital tests once per stay (equations above). Lab costs per hospital stay fall from $117.28 to $9.77, and per year of outpatient care from $60.73 to $5.06 | −$1,124 to −$1,136 |
 | **Carers at outpatient visits** | Carers' travel to outpatient visits used the share of hospital patients visited by a carer (0.4). The share of outpatients who come to clinic with a carer (0.3) was in the inputs but never used | Uses the share of outpatients who come with a carer (`caregiver_visit`). Carer travel per year of outpatient care falls from $19.20 to $14.40 | −$82 to −$85 |
 | **Patients' lost work in hospital** (bug) | Each hospital stay was costed as a full year of the patient's lost work | As the paper's methods describe, patients do not work for the duration of the stay, so the year's earnings are multiplied by the length of stay over 365. Lost work per hospital stay falls from $366.10 to $60.18 | −$402 to −$534 |
+| **Disability in a year with a relapse** | The acute disability weight (0.756) applied to the whole year of a relapse | The acute weight applies to the days in hospital (60 of 365) and the residual weight (0.576) to the rest of the year, so the phase's weight in a year with a relapse falls from 0.756 to 0.606 | None on costs; DALYs −0.20 to −0.26 |
 | **Probability of cost-effectiveness** (bug) | Net benefit was computed as WTP × DALYs − cost, with DALYs incurred, so more DALYs counted as a benefit (the PSA sheet, and the net-benefit equation in the paper). The acceptability curve and the published shares (risperidone most cost-effective in 85% of simulations at $547 and 74% at $1,641) used this | DALYs count as a loss: net benefit = −WTP × DALYs − cost | None on the base case; changes the acceptability curve |
 
 Changes interact, so their effects don't add up exactly to the difference between the two models. Inpatient drug costs follow the length of stay, as in the Excel model; this matters only in the sensitivity analyses. Table 2 of the paper gives the staff at ward rounds the wrong way round (2 clinical officers and 1 nurse); the model's counts, 1 clinical officer and 2 nurses at each round, are the correct ones. The R model runs 70 yearly cycles (to age 94), the Excel model 62 (to age 86); with the corrected mortality about 2% of the cohort is still alive at 86, so this adds about $4 and 0.02 DALYs per patient. The fluphenazine decanoate price ($1.406 per 25 mg ampoule, from the NMS October 2010 catalogue) is kept as published, although it cannot be reproduced from the catalogue price of 3,950 UGX per ampoule at 2,577 UGX per US dollar. The schizophrenia-related death probabilities (WHO 2008 deaths by cause, in wider age bands) are used as yearly probabilities, as before.
@@ -190,13 +191,13 @@ Base-case results per patient (costs in 2012 US$):
 
 | Drug | Cost, Excel model (2015) | Cost, R model | DALYs, Excel model | DALYs, R model |
 |---|---|---|---|---|
-| Chlorpromazine | $4,617 | $5,698 | 27.608 | 22.066 |
-| Haloperidol | $4,440 | $5,545 | 27.563 | 22.012 |
-| Quetiapine | $4,943 | $5,790 | 27.562 | 22.009 |
-| Risperidone | $4,424 | $5,536 | 27.557 | 22.008 |
-| Olanzapine | $4,454 | $5,578 | 27.552 | 22.003 |
+| Chlorpromazine | $4,617 | $5,698 | 27.608 | 21.803 |
+| Haloperidol | $4,440 | $5,545 | 27.563 | 21.796 |
+| Quetiapine | $4,943 | $5,790 | 27.562 | 21.793 |
+| Risperidone | $4,424 | $5,536 | 27.557 | 21.795 |
+| Olanzapine | $4,454 | $5,578 | 27.552 | 21.805 |
 
-In the Excel model, olanzapine cost $5,868 per DALY averted compared with risperidone. In the R model, chlorpromazine, haloperidol and quetiapine are dominated. Risperidone costs the least; olanzapine costs $41.70 more per patient and averts 0.005 DALYs, or $8,511 per DALY averted. That is above three times Uganda's 2012 GDP per capita ($1,641), so risperidone is the cost-effective choice at that threshold. The differences are small, though: in the probabilistic analysis (1,000 draws), risperidone is the most cost-effective drug in about 70% of draws at $1,641 per DALY averted, and olanzapine in about 30%.
+In the Excel model, olanzapine cost $5,868 per DALY averted compared with risperidone. In the R model, risperidone costs the least, and it dominates chlorpromazine, haloperidol and olanzapine: olanzapine costs $41.70 more per patient and leaves 0.011 more DALYs. Quetiapine costs $253.87 more than risperidone and averts 0.001 DALYs, or about $215,900 per DALY averted. That is far above three times Uganda's 2012 GDP per capita ($1,641), so risperidone is the cost-effective choice at that threshold. The differences in DALYs are small, though: in the probabilistic analysis (1,000 draws), risperidone is the most cost-effective drug in about 85% of draws at $1,641 per DALY averted, and olanzapine in about 14%.
 
 ## Running it
 

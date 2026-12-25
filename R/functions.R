@@ -174,11 +174,20 @@ op_costs <- function(params, cpi) {
 # 1) params: named vector of model parameters
 # 2) drug: the drug's parameters from drug_parms() (uses pWt, eps and diab)
 # 3) disutilDIAB: disability weight of diabetes (worked out in RunModel)
-# 4) phase: disability weight of the phase -- residualDALY, or acuteDALY in hospital
+# 4) phase: disability weight of the phase -- residualDALY, or relapse_phase() in a cycle with a relapse
 state_weight <- function(params, drug, disutilDIAB, phase = params[["residualDALY"]]) {
   phase + params[["disutilWeight"]]*drug[5] +
     eps.risk(params[["pEPSPLA"]], drug[6])*params[["durEPS"]]*params[["disutilEPS"]] +
     diab.risk(params[["pDiabetesHAL"]], drug[7])*disutilDIAB
+}
+
+## function to work out the disability weight of the phase in a cycle with a relapse: the acute weight for the
+## days in hospital, and the residual weight for the rest of the cycle
+## INSTRUCTIONS
+# 1) params: named vector of model parameters
+# (the Excel model applied the acute weight to the whole year)
+relapse_phase <- function(params) {
+  params[["residualDALY"]] + (params[["acuteDALY"]] - params[["residualDALY"]])*(params[["LOS"]]/365)
 }
 
 ## function to work out the disability weight of a cycle on fluphenazine decanoate (the 3rd-line drug)
@@ -356,7 +365,7 @@ RunModel <- function(inputs,
   # the states every sequence shares (3 to 10), in mtrace()'s order: residual on the 3rd-line drug,
   # residual off the 1st- and 2nd-line drug, the four acute states (in hospital, on chlorpromazine), dead
   cpz <- drug_parms(params, "CPZ", "chlorpromazine")
-  acute.weight <- state_weight(params, cpz, disutilDIAB, phase = params[["acuteDALY"]])
+  acute.weight <- state_weight(params, cpz, disutilDIAB, phase = relapse_phase(params))
   acute.cost <- acute_cost(params, cpz, ip)
   
   shared <- list(nStates = inputs$nStates, nCycles = inputs$nCycles, pDie = pDie, expLife = expLife,
