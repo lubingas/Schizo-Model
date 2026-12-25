@@ -126,8 +126,9 @@ ip_costs <- function(params, cpi) {
   carer.travel   <- params[["averagetravel_cost"]]*2*params[["caregiver_prop"]]*(params[["time"]]*params[["LOS"]]*params[["caregiver_freq"]])/params[["every"]]
   patient.travel <- params[["averagetravel_cost"]]*2
   
-  # f) indirect: the patient's lost work time
-  indirect <- params[["laborforcerate"]]*(1-params[["unemploymentrate"]])*params[["GDP_percapita"]]*params[["time"]]
+  # f) indirect: the patient's lost work time, for the days in hospital
+  #    (the Excel model costed a full year for every stay)
+  indirect <- params[["laborforcerate"]]*(1-params[["unemploymentrate"]])*params[["GDP_percapita"]]*params[["time"]]*(params[["LOS"]]/365)
   
   list(personnel = personnel, lab = lab, capital = capital, carer.travel = carer.travel,
        patient.travel = patient.travel, indirect = indirect, carer.indirect = carer_indirect(params))
