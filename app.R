@@ -69,7 +69,7 @@ overview_panel <- nav_panel(
       " 2015;13(5):493–506. ",
       tags$a(href = "https://doi.org/10.1007/s40258-015-0176-3", target = "_blank", rel = "noopener",
              "doi:10.1007/s40258-015-0176-3")),
-    lub_note("This app runs a corrected R version of the published Excel model, so its results differ a little from the paper. ",
+    lub_note("This app runs a corrected R version of the published Excel model, so its results differ from the paper. ",
              actionLink("goto_about", "See what changed."),
              " Every input can be edited on the Inputs page, and the results update straight away.")))
 
