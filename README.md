@@ -30,15 +30,15 @@ The model follows a cohort of patients aged $a_0$ = 25 for $T$ = 70 yearly cycle
 | $`\text{A}_1`$, $`\text{A}_2`$ | 8, 9 | Relapse while on the first- or second-line drug |
 | $\text{D}$ | 10 | Dead |
 
-Each year, a patient in the residual phase on drug $j$ relapses with probability $`x^{\text{rel}}_j`$, switches to the next drug because of side effects ($`x^{\text{AE}}_j`$) or lack of efficacy ($`x^{\text{eff}}_j`$), stops for other reasons ($`x^{\text{oth}}_j`$), or continues ($`x^{\text{cont}}_j`$). For each drug these five come from the same trial counts and add up to 1. Patients who have stopped treatment relapse with probability $`x^{\text{rel}}_0`$. Relapses are treated in hospital and remit with probability $\rho$: after a relapse off treatment the patient restarts the same drug, and after a relapse on treatment moves to the next one. Every living patient dies with probability $q_t$ in cycle $t$, whatever their state, and the rest stay where they are. For lines $\ell$ = 1 and 2:
+Each year, a patient in the residual phase on drug $j$ relapses with probability $`x^{\text{rel}}_j`$, switches to the next drug because of side effects ($`x^{\text{AE}}_j`$) or lack of efficacy ($`x^{\text{eff}}_j`$), stops for other reasons ($`x^{\text{oth}}_j`$), or continues ($`x^{\text{cont}}_j`$). For each drug these five come from the same trial counts and add up to 1. Patients who have stopped treatment relapse with probability $`x^{\text{rel}}_0`$. Relapses are treated in hospital and remit with probability $\rho$: after a relapse off treatment the patient restarts the same drug, and after a relapse on treatment moves to the next one. Every living patient dies with probability $q_t$ in cycle $t$, whatever their state. The other moves apply to the patients who survive the year, a share $1 - q_t$, and the rest stay where they are. For lines $\ell$ = 1 and 2:
 
-$$P_t(\text{R}_\ell, \text{R}_{\ell+1}) = x^{\text{AE}}_{j_\ell} + x^{\text{eff}}_{j_\ell} \qquad P_t(\text{R}_\ell, \text{S}_\ell) = x^{\text{oth}}_{j_\ell} \qquad P_t(\text{R}_\ell, \text{A}_\ell) = x^{\text{rel}}_{j_\ell}$$
+$$P_t(\text{R}_\ell, \text{R}_{\ell+1}) = (1 - q_t)\,(x^{\text{AE}}_{j_\ell} + x^{\text{eff}}_{j_\ell}) \qquad P_t(\text{R}_\ell, \text{S}_\ell) = (1 - q_t)\, x^{\text{oth}}_{j_\ell} \qquad P_t(\text{R}_\ell, \text{A}_\ell) = (1 - q_t)\, x^{\text{rel}}_{j_\ell}$$
 
-$$P_t(\text{S}_\ell, \text{A}'_\ell) = x^{\text{rel}}_0 \qquad P_t(\text{A}'_\ell, \text{R}_\ell) = \rho \qquad P_t(\text{A}_\ell, \text{R}_{\ell+1}) = \rho$$
+$$P_t(\text{S}_\ell, \text{A}'_\ell) = (1 - q_t)\, x^{\text{rel}}_0 \qquad P_t(\text{A}'_\ell, \text{R}_\ell) = (1 - q_t)\, \rho \qquad P_t(\text{A}_\ell, \text{R}_{\ell+1}) = (1 - q_t)\, \rho$$
 
 $$P_t(s, \text{D}) = q_t \ \ (s \ne \text{D}) \qquad P_t(s, s) = 1 - \sum_{s' \ne s} P_t(s, s') \qquad P_t(\text{D}, \text{D}) = 1$$
 
-So a patient stays on drug $j_\ell$ with probability $`x^{\text{cont}}_{j_\ell} - q_t`$, and stays on fluphenazine decanoate until death. Everyone starts in $`\text{R}_1`$, and the cohort trace $\pi_t$ (a row vector of the share of the cohort in each state) moves one cycle at a time:
+So a patient stays on drug $j_\ell$ with probability $`(1 - q_t)\, x^{\text{cont}}_{j_\ell}`$, and stays on fluphenazine decanoate until death. Everyone starts in $`\text{R}_1`$, and the cohort trace $\pi_t$ (a row vector of the share of the cohort in each state) moves one cycle at a time:
 
 $$\pi_0 = (1, 0, \dots, 0) \qquad \pi_{t+1} = \pi_t\, P_t$$
 
@@ -183,21 +183,22 @@ The published results came from the Excel model, which is kept in this repositor
 | **Carers at outpatient visits** | Carers' travel to outpatient visits used the share of hospital patients visited by a carer (0.4). The share of outpatients who come to clinic with a carer (0.3) was in the inputs but never used | Uses the share of outpatients who come with a carer (`caregiver_visit`). Carer travel per year of outpatient care falls from $19.20 to $14.40 | −$82 to −$85 |
 | **Patients' lost work in hospital** (bug) | Each hospital stay was costed as a full year of the patient's lost work | As the paper's methods describe, patients do not work for the duration of the stay, so the year's earnings are multiplied by the length of stay over 365. Lost work per hospital stay falls from $366.10 to $60.18 | −$402 to −$534 |
 | **Disability in a year with a relapse** | The acute disability weight (0.756) applied to the whole year of a relapse | The acute weight applies to the days in hospital (60 of 365) and the residual weight (0.576) to the rest of the year, so the phase's weight in a year with a relapse falls from 0.756 to 0.606 | None on costs; DALYs −0.20 to −0.26 |
+| **Deaths and the other moves** (bug) | The probability of dying was added on top of the other moves out of a state (relapse, switching, stopping, remission), and taken off the probability of staying. From age 70 the moves out of some states added up to more than 1, so the probability of staying was negative | The other moves apply to the patients who survive the year: each is multiplied by 1 − the probability of dying, so no probability can be negative | +$4 to +$6; DALYs +0.0005 to +0.0006 |
 | **Probability of cost-effectiveness** (bug) | Net benefit was computed as WTP × DALYs − cost, with DALYs incurred, so more DALYs counted as a benefit (the PSA sheet, and the net-benefit equation in the paper). The acceptability curve and the published shares (risperidone most cost-effective in 85% of simulations at $547 and 74% at $1,641) used this | DALYs count as a loss: net benefit = −WTP × DALYs − cost | None on the base case; changes the acceptability curve |
 
-Changes interact, so their effects don't add up exactly to the difference between the two models. Inpatient drug costs follow the length of stay, as in the Excel model; this matters only in the sensitivity analyses. Table 2 of the paper gives the staff at ward rounds the wrong way round (2 clinical officers and 1 nurse); the model's counts, 1 clinical officer and 2 nurses at each round, are the correct ones. The R model runs 70 yearly cycles (to age 94), the Excel model 62 (to age 86); with the corrected mortality about 2% of the cohort is still alive at 86, so this adds about $4 and 0.02 DALYs per patient. The fluphenazine decanoate price ($1.406 per 25 mg ampoule, from the NMS October 2010 catalogue) is kept as published, although it cannot be reproduced from the catalogue price of 3,950 UGX per ampoule at 2,577 UGX per US dollar. The schizophrenia-related death probabilities (WHO 2008 deaths by cause, in wider age bands) are used as yearly probabilities, as before.
+Changes interact, so their effects don't add up exactly to the difference between the two models. Inpatient drug costs follow the length of stay, as in the Excel model; this matters only in the sensitivity analyses. Table 2 of the paper gives the staff at ward rounds the wrong way round (2 clinical officers and 1 nurse); the model's counts, 1 clinical officer and 2 nurses at each round, are the correct ones. The R model runs 70 yearly cycles (to age 94), the Excel model 62 (to age 86); with the corrected mortality about 2% of the cohort is still alive at 86, so this adds about $3 and 0.02 DALYs per patient. The fluphenazine decanoate price ($1.406 per 25 mg ampoule, from the NMS October 2010 catalogue) is kept as published, although it cannot be reproduced from the catalogue price of 3,950 UGX per ampoule at 2,577 UGX per US dollar. The schizophrenia-related death probabilities (WHO 2008 deaths by cause, in wider age bands) are used as yearly probabilities, as before.
 
 Base-case results per patient (costs in 2012 US$):
 
 | Drug | Cost, Excel model (2015) | Cost, R model | DALYs, Excel model | DALYs, R model |
 |---|---|---|---|---|
-| Chlorpromazine | $4,617 | $5,698 | 27.608 | 21.803 |
-| Haloperidol | $4,440 | $5,545 | 27.563 | 21.796 |
-| Quetiapine | $4,943 | $5,790 | 27.562 | 21.793 |
-| Risperidone | $4,424 | $5,536 | 27.557 | 21.795 |
-| Olanzapine | $4,454 | $5,578 | 27.552 | 21.805 |
+| Chlorpromazine | $4,617 | $5,703 | 27.608 | 21.804 |
+| Haloperidol | $4,440 | $5,549 | 27.563 | 21.796 |
+| Quetiapine | $4,943 | $5,796 | 27.562 | 21.794 |
+| Risperidone | $4,424 | $5,540 | 27.557 | 21.795 |
+| Olanzapine | $4,454 | $5,582 | 27.552 | 21.806 |
 
-In the Excel model, olanzapine cost $5,868 per DALY averted compared with risperidone. In the R model, risperidone costs the least, and it dominates chlorpromazine, haloperidol and olanzapine: olanzapine costs $41.70 more per patient and leaves 0.011 more DALYs. Quetiapine costs $253.87 more than risperidone and averts 0.001 DALYs, or about $215,900 per DALY averted. That is far above three times Uganda's 2012 GDP per capita ($1,641), so risperidone is the cost-effective choice at that threshold. The differences in DALYs are small, though: in the probabilistic analysis (1,000 draws), risperidone is the most cost-effective drug in about 85% of draws at $1,641 per DALY averted, and olanzapine in about 14%.
+In the Excel model, olanzapine cost $5,868 per DALY averted compared with risperidone. In the R model, risperidone costs the least, and it dominates chlorpromazine, haloperidol and olanzapine: olanzapine costs $42.10 more per patient and leaves 0.011 more DALYs. Quetiapine costs $256.17 more than risperidone and averts 0.001 DALYs, or about $215,700 per DALY averted. That is far above three times Uganda's 2012 GDP per capita ($1,641), so risperidone is the cost-effective choice at that threshold. The differences in DALYs are small, though: in the probabilistic analysis (1,000 draws), risperidone is the most cost-effective drug in about 85% of draws at $1,641 per DALY averted, and olanzapine in about 14%.
 
 ## Running it
 

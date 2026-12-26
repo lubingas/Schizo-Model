@@ -275,6 +275,9 @@ mtrace <- function(primary, secondary, pRemit, params, shared) {
   trans[6,1,] <- trans[7,2,] <- trans[8,2,] <- trans[9,3,] <- pRemit
   
   ## get time varying death probabilities, for every cycle at once
+  # the moves above are for patients who survive the cycle, so multiply them by 1 - pDie in each cycle
+  # (death used to be added on top of them, which made some probabilities of staying negative from age 85)
+  trans <- trans * rep(1 - pDie, each = nStates * nStates)
   # insert death probabilities: column nStates of each cycle's matrix
   trans[,nStates,] <- rep(pDie, each = nStates)
   # row sums of every cycle's matrix, as a [state, cycle] matrix (the diagonal is still 0)
